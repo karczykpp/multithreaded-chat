@@ -37,4 +37,8 @@ public class ChatServer {
         running = false;
         serverSocket.close();
     }
+
+    public int getPort() {
+        return serverSocket.getLocalPort();
+    }
 }
