@@ -10,13 +10,15 @@ import java.nio.charset.StandardCharsets;
 public class ClientSession implements Runnable {
     private final Socket client;
     private final AuthService authService;
+    private final SessionRegistry sessionRegistry;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private String username;
 
-    public ClientSession(Socket client, AuthService authService) {
+    public ClientSession(Socket client, AuthService authService, SessionRegistry sessionRegistry) {
         this.client = client;
         this.authService = authService;
+        this.sessionRegistry = sessionRegistry;
     }
 
     @Override
@@ -35,6 +37,10 @@ public class ClientSession implements Runnable {
             System.out.println("Client disconnected: " + client.getRemoteSocketAddress());
         } catch (IOException e) {
             System.out.println("Connection error: " + e.getMessage());
+        } finally {
+            if (username != null) {
+                sessionRegistry.remove(username);
+            }
         }
     }
 
@@ -74,11 +80,19 @@ public class ClientSession implements Runnable {
         if (name.isBlank() || password.isBlank()) {
             return new Response("ERROR", request.requestId(), "Username and password are required");
         }
-        if (authService.login(name, password)) {
-            username = name;
-            return new Response("OK", request.requestId(), null);
+
+        if (username != null) {
+            return new Response("ERROR", request.requestId(), "Already logged in");
         }
-        return new Response("ERROR", request.requestId(), "Invalid username or password");
+        if (!authService.login(name, password)) {
+            return new Response("ERROR", request.requestId(), "Invalid username or password");
+        }
+        if (!sessionRegistry.add(name, this)) {
+            return new Response("ERROR", request.requestId(), "User is already online");
+        }
+        username = name;
+        return new Response("OK", request.requestId(), null);
+
     }
 
     private String text(Request request, String field) {

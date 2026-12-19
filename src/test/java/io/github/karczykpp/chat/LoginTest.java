@@ -92,4 +92,37 @@ public class LoginTest {
                 {"type":"UNKNOWN_COMMAND","requestId":"7"}"""));
         }
     }
+
+    @Test
+    void shouldRejectSecondLoginOfSameUser() throws Exception {
+        try (TestClient first = new TestClient(server.getPort());
+             TestClient second = new TestClient(server.getPort())) {
+            first.send("""
+            {"type":"REGISTER","payload":{"username":"anna","password":"password"}}""");
+
+            assertEquals("""
+            {"type":"OK"}""", first.send("""
+            {"type":"LOGIN","payload":{"username":"anna","password":"password"}}"""));
+
+            assertEquals("""
+            {"type":"ERROR","payload":"User is already online"}""", second.send("""
+            {"type":"LOGIN","payload":{"username":"anna","password":"password"}}"""));
+        }
+    }
+
+    @Test
+    void shouldRejectLoginWhenAlreadyLoggedIn() throws Exception {
+        try (TestClient client = new TestClient(server.getPort())) {
+            client.send("""
+            {"type":"REGISTER","payload":{"username":"anna","password":"password"}}""");
+
+            assertEquals("""
+            {"type":"OK"}""", client.send("""
+            {"type":"LOGIN","payload":{"username":"anna","password":"password"}}"""));
+
+            assertEquals("""
+            {"type":"ERROR","payload":"Already logged in"}""", client.send("""
+            {"type":"LOGIN","payload":{"username":"anna","password":"password"}}"""));
+        }
+    }
 }

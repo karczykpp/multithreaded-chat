@@ -8,6 +8,8 @@ public class ChatServer {
     private final int port;
     private final AuthService authService;
 
+    private final SessionRegistry sessionRegistry = new SessionRegistry();
+
     private ServerSocket serverSocket;
     private volatile boolean running;
 
@@ -26,7 +28,7 @@ public class ChatServer {
         while (running) {
             try {
                 Socket client = serverSocket.accept();
-                new Thread(new ClientSession(client, authService)).start();
+                new Thread(new ClientSession(client, authService, sessionRegistry)).start();
             } catch (IOException e) {
                 if (running) {
                     System.out.println("Error accepting client: " + e.getMessage());
