@@ -4,8 +4,10 @@ import org.junit.jupiter.api.Test;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -20,6 +22,25 @@ public class ChatServerTest {
 
             out.println("hej");
 
+            assertEquals("Echo: hej", in.readLine());
+        } finally {
+            server.stop();
+        }
+    }
+    @Test
+    void shouldServeSecondClientWhileFirstIsConnected() throws Exception {
+        ChatServer server = new ChatServer(0);
+        server.start();
+        try (Socket first = new Socket("localhost", server.getPort());
+             Socket second = new Socket("localhost", server.getPort())) {
+            second.setSoTimeout(2000);
+            BufferedReader in =  new BufferedReader(
+                    new InputStreamReader(second.getInputStream(), StandardCharsets.UTF_8));
+            PrintWriter out = new PrintWriter(
+                    new OutputStreamWriter(second.getOutputStream(),
+                            StandardCharsets.UTF_8), true);
+            String line = "hej";
+            out.println(line);
             assertEquals("Echo: hej", in.readLine());
         } finally {
             server.stop();
