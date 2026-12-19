@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 public class ChatServerTest {
     @Test
     void shouldRespondToPing() throws Exception {
-        ChatServer server = new ChatServer(0);
+        ChatServer server = new ChatServer(0, new AuthService(new InMemoryUserRepository()));
         server.start();
         try (Socket client = new Socket("localhost", server.getPort())) {
             PrintWriter out = new PrintWriter(client.getOutputStream(), true);
@@ -32,7 +32,7 @@ public class ChatServerTest {
 
     @Test
     void shouldServeSecondClientWhileFirstIsConnected() throws Exception {
-        ChatServer server = new ChatServer(0);
+        ChatServer server = new ChatServer(0, new AuthService(new InMemoryUserRepository()));
         server.start();
         try (Socket first = new Socket("localhost", server.getPort());
              Socket second = new Socket("localhost", server.getPort())) {

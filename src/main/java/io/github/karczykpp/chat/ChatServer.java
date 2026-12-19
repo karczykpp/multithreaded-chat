@@ -6,12 +6,14 @@ import java.net.Socket;
 
 public class ChatServer {
     private final int port;
+    private final AuthService authService;
 
     private ServerSocket serverSocket;
     private volatile boolean running;
 
-    public ChatServer(int port) {
+    public ChatServer(int port, AuthService authService) {
         this.port = port;
+        this.authService = authService;
     }
 
     public void start() throws IOException {
@@ -24,7 +26,7 @@ public class ChatServer {
         while (running) {
             try {
                 Socket client = serverSocket.accept();
-                new Thread(new ClientSession(client)).start();
+                new Thread(new ClientSession(client, authService)).start();
             } catch (IOException e) {
                 if (running) {
                     System.out.println("Error accepting client: " + e.getMessage());

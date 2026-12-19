@@ -9,10 +9,14 @@ import java.nio.charset.StandardCharsets;
 
 public class ClientSession implements Runnable {
     private final Socket client;
+    private final AuthService authService;
     private final ObjectMapper mapper = new ObjectMapper();
 
-    public ClientSession(Socket client) {
+    private String username;
+
+    public ClientSession(Socket client, AuthService authService) {
         this.client = client;
+        this.authService = authService;
     }
 
     @Override
@@ -26,7 +30,6 @@ public class ClientSession implements Runnable {
                             StandardCharsets.UTF_8), true);
             String line;
             while ((line = in.readLine()) != null) {
-                System.out.println("Received: " + line);
                 out.println(mapper.writeValueAsString(handle(line)));
             }
             System.out.println("Client disconnected: " + client.getRemoteSocketAddress());
@@ -46,8 +49,42 @@ public class ClientSession implements Runnable {
             return new Response("ERROR", null, "Missing type");
         }
         return switch (request.type()) {
+            case "REGISTER" -> register(request);
+            case "LOGIN" -> login(request);
             case "PING" -> new Response("PONG", request.requestId(), null);
             default -> new Response("ERROR", request.requestId(), "Unknown command");
         };
+    }
+
+    private Response register(Request request) {
+        String name = text(request, "username");
+        String password = text(request, "password");
+        if (name.isBlank() || password.isBlank()) {
+            return new Response("ERROR", request.requestId(), "Username and password are required");
+        }
+        if (authService.register(name, password)) {
+            return new Response("OK", request.requestId(), null);
+        }
+        return new Response("ERROR", request.requestId(), "Username is taken");
+    }
+
+    private Response login(Request request) {
+        String name = text(request, "username");
+        String password = text(request, "password");
+        if (name.isBlank() || password.isBlank()) {
+            return new Response("ERROR", request.requestId(), "Username and password are required");
+        }
+        if (authService.login(name, password)) {
+            username = name;
+            return new Response("OK", request.requestId(), null);
+        }
+        return new Response("ERROR", request.requestId(), "Invalid username or password");
+    }
+
+    private String text(Request request, String field) {
+        if (request.payload() == null) {
+            return "";
+        }
+        return request.payload().path(field).asText();
     }
 }
