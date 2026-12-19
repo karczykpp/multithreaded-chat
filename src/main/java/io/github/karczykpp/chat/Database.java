@@ -1,5 +1,7 @@
 package io.github.karczykpp.chat;
 
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import org.postgresql.ds.PGSimpleDataSource;
 
 import javax.sql.DataSource;
@@ -13,11 +15,13 @@ import java.sql.Statement;
 public class Database {
 
     public static DataSource connect(String url, String user, String password) {
-        PGSimpleDataSource dataSource = new PGSimpleDataSource();
-        dataSource.setUrl(url);
-        dataSource.setUser(user);
-        dataSource.setPassword(password);
-        return dataSource;
+        HikariConfig config = new HikariConfig();
+        config.setJdbcUrl(url);
+        config.setUsername(user);
+        config.setPassword(password);
+        config.setMaximumPoolSize(10);
+        config.setConnectionTimeout(3000);
+        return new HikariDataSource(config);
     }
 
     public static void createTables(DataSource dataSource) throws IOException, SQLException {

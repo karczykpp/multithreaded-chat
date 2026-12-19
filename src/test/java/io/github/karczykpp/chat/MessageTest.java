@@ -92,4 +92,22 @@ public class MessageTest {
             }
         }
     }
+
+    @Test
+    void shouldReturnConversationAfterReceiverLogsIn() throws Exception {
+        try (TestClient anna = new TestClient(server.getPort());
+             TestClient bartek = new TestClient(server.getPort())) {
+            login(anna, "anna");
+            bartek.send("""
+            {"type":"REGISTER","payload":{"username":"bartek","password":"password"}}""");
+            anna.send("""
+            {"type":"SEND_MESSAGE","payload":{"to":"bartek","content":"hej"}}""");
+            bartek.send("""
+            {"type":"LOGIN","payload":{"username":"bartek","password":"password"}}""");
+
+            assertEquals("""
+            {"type":"OK","requestId":"5","payload":[{"from":"anna","content":"hej"}]}""", bartek.send("""
+            {"type":"GET_MESSAGES","requestId":"5","payload":{"with":"anna"}}"""));
+        }
+    }
 }

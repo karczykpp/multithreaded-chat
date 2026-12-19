@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
@@ -42,7 +43,7 @@ public class ClientSession implements Runnable {
             writer.start();
             String line;
             while ((line = in.readLine()) != null) {
-                send(handle(line));
+                send(handleSafely(line));
             }
             System.out.println("Client disconnected: " + client.getRemoteSocketAddress());
         } catch (IOException e) {
@@ -52,6 +53,15 @@ public class ClientSession implements Runnable {
             if (username != null) {
                 sessionRegistry.remove(username);
             }
+        }
+    }
+
+    private Response handleSafely(String line) throws IOException {
+        try {
+            return handle(line);
+        } catch (IllegalStateException e) {
+            System.out.println("Database error: " + e.getMessage());
+            return new Response("ERROR", null, "Server error, try again later");
         }
     }
 
@@ -69,6 +79,7 @@ public class ClientSession implements Runnable {
             case "REGISTER" -> register(request);
             case "LOGIN" -> login(request);
             case "SEND_MESSAGE" -> sendMessage(request);
+            case "GET_MESSAGES" -> getMessages(request);
             case "PING" -> new Response("PONG", request.requestId(), null);
             default -> new Response("ERROR", request.requestId(), "Unknown command");
         };
@@ -129,6 +140,20 @@ public class ClientSession implements Runnable {
         }
 
         return new Response("OK", request.requestId(), null);
+    }
+
+    private Response getMessages(Request request) {
+        if (username == null) {
+            return new Response("ERROR", request.requestId(), "Not logged in");
+        }
+
+        String with = text(request, "with");
+        if (with.isBlank()) {
+            return new Response("ERROR", request.requestId(), "User is required");
+        }
+
+        List<Message> messages = messageRepository.findConversation(username, with);
+        return new Response("OK", request.requestId(), messages);
     }
 
     private void writeMessages() {
