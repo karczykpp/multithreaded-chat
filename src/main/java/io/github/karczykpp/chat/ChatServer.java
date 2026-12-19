@@ -7,19 +7,34 @@ import java.net.Socket;
 public class ChatServer {
     private final int port;
 
+    private ServerSocket serverSocket;
+    private volatile boolean running;
+
     public ChatServer(int port) {
         this.port = port;
     }
 
     public void start() throws IOException {
-        try (ServerSocket serverSocket = new ServerSocket(port)) {
-            System.out.println("Listening on port " + port);
-            while (true) {
+        serverSocket = new ServerSocket(port);
+        running = true;
+        new Thread(this::acceptClients).start();
+    }
+
+    private void acceptClients() {
+        while (running) {
+            try {
                 Socket client = serverSocket.accept();
-                ClientSession session = new ClientSession(client);
-                new Thread(session).start();
+                new Thread(new ClientSession(client)).start();
+            } catch (IOException e) {
+                if (running) {
+                    System.out.println("Error accepting client: " + e.getMessage());
+                }
             }
         }
+    }
 
+    public void stop() throws IOException {
+        running = false;
+        serverSocket.close();
     }
 }
