@@ -22,6 +22,10 @@ class TestClient implements AutoCloseable {
         return in.readLine();
     }
 
+    String receive() throws IOException {
+        return in.readLine();
+    }
+
     @Override
     public void close() throws IOException {
         socket.close();

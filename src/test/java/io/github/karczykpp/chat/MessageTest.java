@@ -1,0 +1,65 @@
+package io.github.karczykpp.chat;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+public class MessageTest {
+    private ChatServer server;
+
+    @BeforeEach
+    void startServer() throws Exception {
+        server = new ChatServer(0, new AuthService(new InMemoryUserRepository()));
+        server.start();
+    }
+
+    @AfterEach
+    void stopServer() throws Exception {
+        server.stop();
+    }
+
+    private void login(TestClient client, String username) throws Exception {
+        client.send("""
+        {"type":"REGISTER","payload":{"username":"%s","password":"password"}}""".formatted(username));
+        client.send("""
+        {"type":"LOGIN","payload":{"username":"%s","password":"password"}}""".formatted(username));
+    }
+
+    @Test
+    void shouldDeliverMessageToReceiver() throws Exception {
+        try (TestClient anna = new TestClient(server.getPort());
+             TestClient bartek = new TestClient(server.getPort())) {
+            login(anna, "anna");
+            login(bartek, "bartek");
+
+            assertEquals("""
+            {"type":"OK"}""", anna.send("""
+            {"type":"SEND_MESSAGE","payload":{"to":"bartek","content":"hej"}}"""));
+
+            assertEquals("""
+            {"type":"NEW_MESSAGE","payload":{"from":"anna","content":"hej"}}""", bartek.receive());
+        }
+    }
+
+    @Test
+    void shouldReturnErrorWhenReceiverIsOffline() throws Exception {
+        try (TestClient anna = new TestClient(server.getPort())) {
+            login(anna, "anna");
+
+            assertEquals("""
+            {"type":"ERROR","payload":"User is offline"}""", anna.send("""
+            {"type":"SEND_MESSAGE","payload":{"to":"bartek","content":"hej"}}"""));
+        }
+    }
+
+    @Test
+    void shouldRejectMessageWhenNotLoggedIn() throws Exception {
+        try (TestClient client = new TestClient(server.getPort())) {
+            assertEquals("""
+            {"type":"ERROR","payload":"Not logged in"}""", client.send("""
+            {"type":"SEND_MESSAGE","payload":{"to":"bartek","content":"hej"}}"""));
+        }
+    }
+}

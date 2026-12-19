@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
 public class ClientSession implements Runnable {
     private final Socket client;
@@ -14,6 +15,8 @@ public class ClientSession implements Runnable {
     private final ObjectMapper mapper = new ObjectMapper();
 
     private String username;
+
+    private PrintWriter out;
 
     public ClientSession(Socket client, AuthService authService, SessionRegistry sessionRegistry) {
         this.client = client;
@@ -27,12 +30,12 @@ public class ClientSession implements Runnable {
             System.out.println("Client connected: " + client.getRemoteSocketAddress());
             BufferedReader in =  new BufferedReader(
                     new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8));
-            PrintWriter out = new PrintWriter(
+            out = new PrintWriter(
                     new OutputStreamWriter(client.getOutputStream(),
                             StandardCharsets.UTF_8), true);
             String line;
             while ((line = in.readLine()) != null) {
-                out.println(mapper.writeValueAsString(handle(line)));
+                send(handle(line));
             }
             System.out.println("Client disconnected: " + client.getRemoteSocketAddress());
         } catch (IOException e) {
@@ -44,7 +47,7 @@ public class ClientSession implements Runnable {
         }
     }
 
-    private Response handle(String line) {
+    private Response handle(String line) throws JsonProcessingException {
         Request request;
         try {
             request = mapper.readValue(line, Request.class);
@@ -57,6 +60,7 @@ public class ClientSession implements Runnable {
         return switch (request.type()) {
             case "REGISTER" -> register(request);
             case "LOGIN" -> login(request);
+            case "SEND_MESSAGE" -> sendMessage(request);
             case "PING" -> new Response("PONG", request.requestId(), null);
             default -> new Response("ERROR", request.requestId(), "Unknown command");
         };
@@ -93,6 +97,31 @@ public class ClientSession implements Runnable {
         username = name;
         return new Response("OK", request.requestId(), null);
 
+    }
+
+    private Response sendMessage(Request request) throws JsonProcessingException {
+        if (username == null) {
+            return new Response("ERROR", request.requestId(), "Not logged in");
+        }
+
+        String to = text(request, "to");
+        String content = text(request, "content");
+
+        if (to.isBlank() || content.isBlank()) {
+            return new Response("ERROR", request.requestId(), "Receiver and content are required");
+        }
+
+        Optional<ClientSession> receiver = sessionRegistry.find(to);
+        if (receiver.isEmpty()) {
+            return new Response("ERROR", request.requestId(), "User is offline");
+        }
+
+        receiver.get().send(new Response("NEW_MESSAGE", null, new Message(username, content)));
+        return new Response("OK", request.requestId(), null);
+    }
+
+    private void send(Response response) throws JsonProcessingException {
+        out.println(mapper.writeValueAsString(response));
     }
 
     private String text(Request request, String field) {
