@@ -7,15 +7,17 @@ import java.net.Socket;
 public class ChatServer {
     private final int port;
     private final AuthService authService;
+    private final MessageRepository messageRepository;
 
     private final SessionRegistry sessionRegistry = new SessionRegistry();
 
     private ServerSocket serverSocket;
     private volatile boolean running;
 
-    public ChatServer(int port, AuthService authService) {
+    public ChatServer(int port, AuthService authService, MessageRepository messageRepository) {
         this.port = port;
         this.authService = authService;
+        this.messageRepository = messageRepository;
     }
 
     public void start() throws IOException {
@@ -28,7 +30,7 @@ public class ChatServer {
         while (running) {
             try {
                 Socket client = serverSocket.accept();
-                new Thread(new ClientSession(client, authService, sessionRegistry)).start();
+                new Thread(new ClientSession(client, authService, sessionRegistry, messageRepository)).start();
             } catch (IOException e) {
                 if (running) {
                     System.out.println("Error accepting client: " + e.getMessage());

@@ -11,7 +11,7 @@ public class MessageTest {
 
     @BeforeEach
     void startServer() throws Exception {
-        server = new ChatServer(0, new AuthService(new InMemoryUserRepository()));
+        server = TestServer.create();
         server.start();
     }
 
@@ -44,12 +44,25 @@ public class MessageTest {
     }
 
     @Test
-    void shouldReturnErrorWhenReceiverIsOffline() throws Exception {
+    void shouldReturnErrorWhenReceiverDoesNotExist() throws Exception {
         try (TestClient anna = new TestClient(server.getPort())) {
             login(anna, "anna");
 
             assertEquals("""
-            {"type":"ERROR","payload":"User is offline"}""", anna.send("""
+            {"type":"ERROR","payload":"User not found"}""", anna.send("""
+            {"type":"SEND_MESSAGE","payload":{"to":"bartek","content":"hej"}}"""));
+        }
+    }
+
+    @Test
+    void shouldAcceptMessageWhenReceiverIsOffline() throws Exception {
+        try (TestClient anna = new TestClient(server.getPort())) {
+            login(anna, "anna");
+            anna.send("""
+            {"type":"REGISTER","payload":{"username":"bartek","password":"password"}}""");
+
+            assertEquals("""
+            {"type":"OK"}""", anna.send("""
             {"type":"SEND_MESSAGE","payload":{"to":"bartek","content":"hej"}}"""));
         }
     }
@@ -64,7 +77,7 @@ public class MessageTest {
     }
 
     @Test
-    void shouldDisconnectReceiverThatStopsReading() throws Exception {
+    void shouldNotBlockSenderWhenReceiverStopsReading() throws Exception {
         try (TestClient anna = new TestClient(server.getPort());
              TestClient bartek = new TestClient(server.getPort())) {
             login(anna, "anna");
@@ -73,13 +86,10 @@ public class MessageTest {
             String message = """
         {"type":"SEND_MESSAGE","payload":{"to":"bartek","content":"%s"}}""".formatted("x".repeat(10_000));
 
-            String response = anna.send(message);
-            for (int i = 0; i < 5_000 && response.contains("OK"); i++) {
-                response = anna.send(message);
+            for (int i = 0; i < 1_000; i++) {
+                assertEquals("""
+                {"type":"OK"}""", anna.send(message));
             }
-
-            assertEquals("""
-        {"type":"ERROR","payload":"User is offline"}""", response);
         }
     }
 }

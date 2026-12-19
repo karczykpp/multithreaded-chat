@@ -14,6 +14,7 @@ public class ClientSession implements Runnable {
     private final Socket client;
     private final AuthService authService;
     private final SessionRegistry sessionRegistry;
+    private final MessageRepository messageRepository;
     private final ObjectMapper mapper = new ObjectMapper();
     private final BlockingQueue<Response> outbox = new ArrayBlockingQueue<>(100);
 
@@ -21,10 +22,11 @@ public class ClientSession implements Runnable {
 
     private PrintWriter out;
 
-    public ClientSession(Socket client, AuthService authService, SessionRegistry sessionRegistry) {
+    public ClientSession(Socket client, AuthService authService, SessionRegistry sessionRegistry, MessageRepository messageRepository) {
         this.client = client;
         this.authService = authService;
         this.sessionRegistry = sessionRegistry;
+        this.messageRepository = messageRepository;
     }
 
     @Override
@@ -117,12 +119,15 @@ public class ClientSession implements Runnable {
             return new Response("ERROR", request.requestId(), "Receiver and content are required");
         }
 
-        Optional<ClientSession> receiver = sessionRegistry.find(to);
-        if (receiver.isEmpty()) {
-            return new Response("ERROR", request.requestId(), "User is offline");
+        if (!messageRepository.save(username, to, content)) {
+            return new Response("ERROR", request.requestId(), "User not found");
         }
 
-        receiver.get().send(new Response("NEW_MESSAGE", null, new Message(username, content)));
+        Optional<ClientSession> receiver = sessionRegistry.find(to);
+        if (receiver.isPresent()) {
+            receiver.get().send(new Response("NEW_MESSAGE", null, new Message(username, content)));
+        }
+
         return new Response("OK", request.requestId(), null);
     }
 

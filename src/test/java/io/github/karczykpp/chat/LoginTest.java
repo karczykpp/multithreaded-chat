@@ -11,7 +11,8 @@ public class LoginTest {
 
     @BeforeEach
     void startServer() throws Exception {
-        server = new ChatServer(0, new AuthService(new InMemoryUserRepository()));
+        UserRepository users = new InMemoryUserRepository();
+        server = TestServer.create();
         server.start();
     }
 
