@@ -1,11 +1,15 @@
 package io.github.karczykpp.chat;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
 public class ClientSession implements Runnable {
     private final Socket client;
+    private final ObjectMapper mapper = new ObjectMapper();
 
     public ClientSession(Socket client) {
         this.client = client;
@@ -23,11 +27,27 @@ public class ClientSession implements Runnable {
             String line;
             while ((line = in.readLine()) != null) {
                 System.out.println("Received: " + line);
-                out.println("Echo: " + line);
+                out.println(mapper.writeValueAsString(handle(line)));
             }
             System.out.println("Client disconnected: " + client.getRemoteSocketAddress());
         } catch (IOException e) {
             System.out.println("Connection error: " + e.getMessage());
         }
+    }
+
+    private Response handle(String line) {
+        Request request;
+        try {
+            request = mapper.readValue(line, Request.class);
+        } catch (JsonProcessingException e) {
+            return new Response("ERROR", null, "Invalid JSON");
+        }
+        if (request == null || request.type() == null) {
+            return new Response("ERROR", null, "Missing type");
+        }
+        return switch (request.type()) {
+            case "PING" -> new Response("PONG", request.requestId(), null);
+            default -> new Response("ERROR", request.requestId(), "Unknown command");
+        };
     }
 }

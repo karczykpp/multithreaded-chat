@@ -13,20 +13,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class ChatServerTest {
     @Test
-    void shouldEchoMessage() throws Exception {
+    void shouldRespondToPing() throws Exception {
         ChatServer server = new ChatServer(0);
         server.start();
         try (Socket client = new Socket("localhost", server.getPort())) {
             PrintWriter out = new PrintWriter(client.getOutputStream(), true);
             BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream()));
 
-            out.println("hej");
+            out.println("""
+                    {"type":"PING","requestId":"1"}""");
 
-            assertEquals("Echo: hej", in.readLine());
+            assertEquals("""
+                    {"type":"PONG","requestId":"1"}""", in.readLine());
         } finally {
             server.stop();
         }
     }
+
     @Test
     void shouldServeSecondClientWhileFirstIsConnected() throws Exception {
         ChatServer server = new ChatServer(0);
@@ -39,9 +42,12 @@ public class ChatServerTest {
             PrintWriter out = new PrintWriter(
                     new OutputStreamWriter(second.getOutputStream(),
                             StandardCharsets.UTF_8), true);
-            String line = "hej";
-            out.println(line);
-            assertEquals("Echo: hej", in.readLine());
+
+            out.println("""
+                    {"type":"PING","requestId":"1"}""");
+
+            assertEquals("""
+                    {"type":"PONG","requestId":"1"}""", in.readLine());
         } finally {
             server.stop();
         }
