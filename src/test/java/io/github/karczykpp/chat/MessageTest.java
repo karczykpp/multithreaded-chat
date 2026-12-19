@@ -62,4 +62,24 @@ public class MessageTest {
             {"type":"SEND_MESSAGE","payload":{"to":"bartek","content":"hej"}}"""));
         }
     }
+
+    @Test
+    void shouldDisconnectReceiverThatStopsReading() throws Exception {
+        try (TestClient anna = new TestClient(server.getPort());
+             TestClient bartek = new TestClient(server.getPort())) {
+            login(anna, "anna");
+            login(bartek, "bartek");
+
+            String message = """
+        {"type":"SEND_MESSAGE","payload":{"to":"bartek","content":"%s"}}""".formatted("x".repeat(10_000));
+
+            String response = anna.send(message);
+            for (int i = 0; i < 5_000 && response.contains("OK"); i++) {
+                response = anna.send(message);
+            }
+
+            assertEquals("""
+        {"type":"ERROR","payload":"User is offline"}""", response);
+        }
+    }
 }

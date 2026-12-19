@@ -7,12 +7,15 @@ import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
 
 public class ClientSession implements Runnable {
     private final Socket client;
     private final AuthService authService;
     private final SessionRegistry sessionRegistry;
     private final ObjectMapper mapper = new ObjectMapper();
+    private final BlockingQueue<Response> outbox = new ArrayBlockingQueue<>(100);
 
     private String username;
 
@@ -26,6 +29,7 @@ public class ClientSession implements Runnable {
 
     @Override
     public void run() {
+        Thread writer = new Thread(this::writeMessages);
         try (client) {
             System.out.println("Client connected: " + client.getRemoteSocketAddress());
             BufferedReader in =  new BufferedReader(
@@ -33,6 +37,7 @@ public class ClientSession implements Runnable {
             out = new PrintWriter(
                     new OutputStreamWriter(client.getOutputStream(),
                             StandardCharsets.UTF_8), true);
+            writer.start();
             String line;
             while ((line = in.readLine()) != null) {
                 send(handle(line));
@@ -41,13 +46,14 @@ public class ClientSession implements Runnable {
         } catch (IOException e) {
             System.out.println("Connection error: " + e.getMessage());
         } finally {
+            writer.interrupt();
             if (username != null) {
                 sessionRegistry.remove(username);
             }
         }
     }
 
-    private Response handle(String line) throws JsonProcessingException {
+    private Response handle(String line) throws IOException {
         Request request;
         try {
             request = mapper.readValue(line, Request.class);
@@ -99,7 +105,7 @@ public class ClientSession implements Runnable {
 
     }
 
-    private Response sendMessage(Request request) throws JsonProcessingException {
+    private Response sendMessage(Request request) throws IOException {
         if (username == null) {
             return new Response("ERROR", request.requestId(), "Not logged in");
         }
@@ -120,8 +126,22 @@ public class ClientSession implements Runnable {
         return new Response("OK", request.requestId(), null);
     }
 
-    private void send(Response response) throws JsonProcessingException {
-        out.println(mapper.writeValueAsString(response));
+    private void writeMessages() {
+        try {
+            while (true) {
+                Response response = outbox.take();
+                out.println(mapper.writeValueAsString(response));
+            }
+        } catch (InterruptedException e) {
+        } catch (JsonProcessingException e) {
+            System.out.println("Error sending message: " + e.getMessage());
+        }
+    }
+
+    private void send(Response response) throws IOException {
+        if (!outbox.offer(response)) {
+            client.close();
+        }
     }
 
     private String text(Request request, String field) {
