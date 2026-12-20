@@ -9,6 +9,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import javax.sql.DataSource;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.Assert.*;
@@ -49,5 +50,13 @@ public class PostgresUserRepositoryTest {
         User maliciousUser = new User("malicious'; DROP TABLE users; --", "hash");
         assertTrue(users.save(maliciousUser));
         assertEquals(Optional.of(maliciousUser), users.findByUsername("malicious'; DROP TABLE users; --"));
+    }
+
+    @Test
+    void shouldFindAllUsernamesInOrder() {
+        users.save(new User("bartek", "hash"));
+        users.save(new User("anna", "hash"));
+
+        assertEquals(List.of("anna", "bartek"), users.findAllUsernames());
     }
 }

@@ -5,6 +5,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
 
 public class PostgresUserRepository implements UserRepository {
@@ -47,6 +48,22 @@ public class PostgresUserRepository implements UserRepository {
             }
         } catch (SQLException e) {
             throw new IllegalStateException("Cannot find user", e);
+        }
+    }
+
+    @Override
+    public List<String> findAllUsernames() {
+        String sql = "SELECT username FROM users ORDER BY username";
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet result = statement.executeQuery()) {
+            List<String> usernames = new java.util.ArrayList<>();
+            while (result.next()) {
+                usernames.add(result.getString("username"));
+            }
+            return usernames;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Cannot find all usernames", e);
         }
     }
 }

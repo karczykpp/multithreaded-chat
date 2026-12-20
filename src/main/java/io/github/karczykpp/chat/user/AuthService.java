@@ -2,6 +2,8 @@ package io.github.karczykpp.chat.user;
 
 import org.mindrot.jbcrypt.BCrypt;
 
+import java.util.List;
+
 public class AuthService {
     private final UserRepository userRepository;
 
@@ -18,5 +20,9 @@ public class AuthService {
         return userRepository.findByUsername(username)
                 .map(user -> BCrypt.checkpw(password, user.passwordHash()))
                 .orElse(false);
+    }
+
+    public List<String> getAllUsernames() {
+        return userRepository.findAllUsernames();
     }
 }

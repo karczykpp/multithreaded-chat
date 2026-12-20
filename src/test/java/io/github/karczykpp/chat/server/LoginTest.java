@@ -6,6 +6,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class LoginTest {
@@ -126,6 +128,25 @@ public class LoginTest {
             assertEquals("""
             {"type":"ERROR","payload":"Already logged in"}""", client.send("""
             {"type":"LOGIN","payload":{"username":"anna","password":"password"}}"""));
+        }
+    }
+
+    @Test
+    void shouldReturnOtherUsersWithStatus() throws Exception {
+        try (TestClient anna = new TestClient(server.getPort());
+             TestClient bartek = new TestClient(server.getPort())) {
+            for (String name : List.of("anna", "bartek", "ola")) {
+                anna.send("""
+                {"type":"REGISTER","payload":{"username":"%s","password":"password"}}""".formatted(name));
+            }
+            bartek.send("""
+            {"type":"LOGIN","payload":{"username":"bartek","password":"password"}}""");
+            anna.send("""
+            {"type":"LOGIN","payload":{"username":"anna","password":"password"}}""");
+
+            assertEquals("""
+            {"type":"OK","payload":[{"username":"bartek","online":true},{"username":"ola","online":false}]}""", anna.send("""
+            {"type":"GET_USERS"}"""));
         }
     }
 }

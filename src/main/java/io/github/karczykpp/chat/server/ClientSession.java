@@ -7,12 +7,15 @@ import io.github.karczykpp.chat.protocol.Response;
 import io.github.karczykpp.chat.user.AuthService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.karczykpp.chat.user.UserStatus;
 
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 
@@ -85,6 +88,7 @@ public class ClientSession implements Runnable {
             case "LOGIN" -> login(request);
             case "SEND_MESSAGE" -> sendMessage(request);
             case "GET_MESSAGES" -> getMessages(request);
+            case "GET_USERS" -> getUsers(request);
             case "PING" -> new Response("PONG", request.requestId(), null);
             default -> new Response("ERROR", request.requestId(), "Unknown command");
         };
@@ -159,6 +163,21 @@ public class ClientSession implements Runnable {
 
         List<Message> messages = messageRepository.findConversation(username, with);
         return new Response("OK", request.requestId(), messages);
+    }
+
+    private Response getUsers(Request request) {
+        if (username == null) {
+            return new Response("ERROR", request.requestId(), "Not logged in");
+        }
+
+        Set<String> online = sessionRegistry.getOnlineUsers();
+        List<UserStatus> users = new ArrayList<>();
+        for (String name : authService.getAllUsernames()) {
+            if (!name.equals(username)) {
+                users.add(new UserStatus(name, online.contains(name)));
+            }
+        }
+        return new Response("OK", request.requestId(), users);
     }
 
     private void writeMessages() {
