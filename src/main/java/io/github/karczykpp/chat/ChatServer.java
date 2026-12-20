@@ -30,7 +30,7 @@ public class ChatServer {
         while (running) {
             try {
                 Socket client = serverSocket.accept();
-                new Thread(new ClientSession(client, authService, sessionRegistry, messageRepository)).start();
+                Thread.startVirtualThread(new ClientSession(client, authService, sessionRegistry, messageRepository));
             } catch (IOException e) {
                 if (running) {
                     System.out.println("Error accepting client: " + e.getMessage());

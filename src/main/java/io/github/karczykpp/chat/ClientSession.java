@@ -32,7 +32,7 @@ public class ClientSession implements Runnable {
 
     @Override
     public void run() {
-        Thread writer = new Thread(this::writeMessages);
+        Thread writer = Thread.ofVirtual().unstarted(this::writeMessages);
         try (client) {
             System.out.println("Client connected: " + client.getRemoteSocketAddress());
             BufferedReader in =  new BufferedReader(
