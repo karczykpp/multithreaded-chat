@@ -31,9 +31,16 @@ class ChatConnection:
                     self.on_event(message)
                 else:
                     self.answers.put(message)
-        except OSError as e:
-            print("Disconnected:", e)
+        except (OSError, ValueError):
+            self.on_event({"type": "DISCONNECTED"})
 
     def request(self, type, payload=None):
         self.send(type, payload)
         return self.answers.get(timeout=5)
+
+    def close(self):
+        try:
+            self.sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        self.sock.close()
