@@ -1,5 +1,10 @@
-package io.github.karczykpp.chat;
+package io.github.karczykpp.chat.server;
 
+import io.github.karczykpp.chat.message.Message;
+import io.github.karczykpp.chat.message.MessageRepository;
+import io.github.karczykpp.chat.protocol.Request;
+import io.github.karczykpp.chat.protocol.Response;
+import io.github.karczykpp.chat.user.AuthService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 

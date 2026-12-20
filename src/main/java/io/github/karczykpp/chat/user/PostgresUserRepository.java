@@ -1,4 +1,4 @@
-package io.github.karczykpp.chat;
+package io.github.karczykpp.chat.user;
 
 import javax.sql.DataSource;
 import java.sql.Connection;

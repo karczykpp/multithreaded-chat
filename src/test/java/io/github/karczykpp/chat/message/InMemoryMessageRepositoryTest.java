@@ -1,5 +1,8 @@
-package io.github.karczykpp.chat;
+package io.github.karczykpp.chat.message;
 
+import io.github.karczykpp.chat.user.InMemoryUserRepository;
+import io.github.karczykpp.chat.user.User;
+import io.github.karczykpp.chat.user.UserRepository;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

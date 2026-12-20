@@ -1,4 +1,4 @@
-package io.github.karczykpp.chat;
+package io.github.karczykpp.chat.server;
 
 import java.util.Map;
 import java.util.Optional;

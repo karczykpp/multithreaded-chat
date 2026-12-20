@@ -1,4 +1,4 @@
-package io.github.karczykpp.chat;
+package io.github.karczykpp.chat.message;
 
 import java.util.List;
 

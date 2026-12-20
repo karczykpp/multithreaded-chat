@@ -1,5 +1,6 @@
-package io.github.karczykpp.chat;
+package io.github.karczykpp.chat.message;
 
+import io.github.karczykpp.chat.user.UserRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;

@@ -1,5 +1,7 @@
-package io.github.karczykpp.chat;
+package io.github.karczykpp.chat.server;
 
+import io.github.karczykpp.chat.message.MessageRepository;
+import io.github.karczykpp.chat.user.AuthService;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;

@@ -1,5 +1,7 @@
-package io.github.karczykpp.chat;
+package io.github.karczykpp.chat.server;
 
+import io.github.karczykpp.chat.user.InMemoryUserRepository;
+import io.github.karczykpp.chat.user.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

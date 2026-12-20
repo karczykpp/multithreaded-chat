@@ -1,4 +1,4 @@
-package io.github.karczykpp.chat;
+package io.github.karczykpp.chat.server;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;

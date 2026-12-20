@@ -1,5 +1,10 @@
 package io.github.karczykpp.chat;
 
+import io.github.karczykpp.chat.database.Database;
+import io.github.karczykpp.chat.message.PostgresMessageRepository;
+import io.github.karczykpp.chat.server.ChatServer;
+import io.github.karczykpp.chat.user.AuthService;
+import io.github.karczykpp.chat.user.PostgresUserRepository;
 import javax.sql.DataSource;
 import java.io.IOException;
 import java.sql.SQLException;

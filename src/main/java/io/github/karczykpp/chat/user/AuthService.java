@@ -1,4 +1,4 @@
-package io.github.karczykpp.chat;
+package io.github.karczykpp.chat.user;
 
 import org.mindrot.jbcrypt.BCrypt;
 

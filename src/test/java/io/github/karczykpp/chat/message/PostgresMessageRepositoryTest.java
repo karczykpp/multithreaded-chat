@@ -1,5 +1,9 @@
-package io.github.karczykpp.chat;
+package io.github.karczykpp.chat.message;
 
+import io.github.karczykpp.chat.database.Database;
+import io.github.karczykpp.chat.user.PostgresUserRepository;
+import io.github.karczykpp.chat.user.User;
+import io.github.karczykpp.chat.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;
