@@ -19,10 +19,18 @@ class TestClient implements AutoCloseable {
 
     String send(String json) throws IOException {
         out.println(json);
-        return in.readLine();
+        return receive();
     }
 
     String receive() throws IOException {
+        String line = in.readLine();
+        while (line != null && line.contains("USER_STATUS")) {
+            line = in.readLine();
+        }
+        return line;
+    }
+
+    String receiveStatus() throws IOException {
         return in.readLine();
     }
 

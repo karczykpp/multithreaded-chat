@@ -149,4 +149,26 @@ public class LoginTest {
             {"type":"GET_USERS"}"""));
         }
     }
+
+    @Test
+    void shouldNotifyOthersAboutLoginAndDisconnect() throws Exception {
+        try (TestClient anna = new TestClient(server.getPort());
+             TestClient bartek = new TestClient(server.getPort())) {
+            for (String name : List.of("anna", "bartek")) {
+                anna.send("""
+                {"type":"REGISTER","payload":{"username":"%s","password":"password"}}""".formatted(name));
+            }
+            anna.send("""
+            {"type":"LOGIN","payload":{"username":"anna","password":"password"}}""");
+
+            bartek.send("""
+            {"type":"LOGIN","payload":{"username":"bartek","password":"password"}}""");
+            assertEquals("""
+            {"type":"USER_STATUS","payload":{"username":"bartek","online":true}}""", anna.receiveStatus());
+
+            bartek.close();
+            assertEquals("""
+            {"type":"USER_STATUS","payload":{"username":"bartek","online":false}}""", anna.receiveStatus());
+        }
+    }
 }

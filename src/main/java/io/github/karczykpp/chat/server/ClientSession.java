@@ -60,6 +60,7 @@ public class ClientSession implements Runnable {
             writer.interrupt();
             if (username != null) {
                 sessionRegistry.remove(username);
+                notifyOthers(false);
             }
         }
     }
@@ -123,6 +124,7 @@ public class ClientSession implements Runnable {
             return new Response("ERROR", request.requestId(), "User is already online");
         }
         username = name;
+        notifyOthers(true);
         return new Response("OK", request.requestId(), null);
 
     }
@@ -203,5 +205,19 @@ public class ClientSession implements Runnable {
             return "";
         }
         return request.payload().path(field).asText();
+    }
+
+    private void notifyOthers(boolean online) {
+        Response event = new Response("USER_STATUS", null, new UserStatus(username, online));
+        for (ClientSession session : sessionRegistry.getSessions()) {
+            if (session != this) {
+                try {
+                    session.send(event);
+                } catch (IOException e) {
+                    System.out.println("Cannot notify client: " + e.getMessage());
+                }
+
+            }
+        }
     }
 }

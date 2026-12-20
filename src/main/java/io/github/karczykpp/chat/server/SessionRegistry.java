@@ -1,5 +1,6 @@
 package io.github.karczykpp.chat.server;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -23,5 +24,9 @@ public class SessionRegistry {
 
     public Set<String> getOnlineUsers() {
         return Set.copyOf(sessions.keySet());
+    }
+
+    public List<ClientSession> getSessions() {
+        return List.copyOf(sessions.values());
     }
 }
