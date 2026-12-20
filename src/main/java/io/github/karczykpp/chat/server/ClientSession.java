@@ -1,5 +1,7 @@
 package io.github.karczykpp.chat.server;
 
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.github.karczykpp.chat.message.Message;
 import io.github.karczykpp.chat.message.MessageRepository;
 import io.github.karczykpp.chat.protocol.Request;
@@ -24,7 +26,9 @@ public class ClientSession implements Runnable {
     private final AuthService authService;
     private final SessionRegistry sessionRegistry;
     private final MessageRepository messageRepository;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
     private final BlockingQueue<Response> outbox = new ArrayBlockingQueue<>(100);
 
     private String username;
@@ -141,13 +145,14 @@ public class ClientSession implements Runnable {
             return new Response("ERROR", request.requestId(), "Receiver and content are required");
         }
 
-        if (!messageRepository.save(username, to, content)) {
+        Optional<Message> message = messageRepository.save(username, to, content);
+        if (message.isEmpty()) {
             return new Response("ERROR", request.requestId(), "User not found");
         }
 
         Optional<ClientSession> receiver = sessionRegistry.find(to);
         if (receiver.isPresent()) {
-            receiver.get().send(new Response("NEW_MESSAGE", null, new Message(username, content)));
+            receiver.get().send(new Response("NEW_MESSAGE", null, message.get()));
         }
 
         return new Response("OK", request.requestId(), null);

@@ -14,7 +14,6 @@ import javax.sql.DataSource;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Testcontainers
@@ -41,12 +40,10 @@ public class PostgresMessageRepositoryTest {
 
     @Test
     void shouldReturnConversationInOrder() {
-        assertTrue(messages.save("anna", "bartek", "hej"));
-        assertTrue(messages.save("bartek", "anna", "cześć"));
+        Message first = messages.save("anna", "bartek", "hej").orElseThrow();
+        Message second = messages.save("bartek", "anna", "cześć").orElseThrow();
 
-        List<Message> expected = List.of(
-                new Message("anna", "hej"),
-                new Message("bartek", "cześć"));
+        List<Message> expected = List.of(first, second);
 
         assertEquals(expected, messages.findConversation("anna", "bartek"));
         assertEquals(expected, messages.findConversation("bartek", "anna"));
@@ -62,6 +59,6 @@ public class PostgresMessageRepositoryTest {
 
     @Test
     void shouldRejectMessageToUnknownUser() {
-        assertFalse(messages.save("anna", "nobody", "hej"));
+        assertTrue(messages.save("anna", "nobody", "hej").isEmpty());
     }
 }

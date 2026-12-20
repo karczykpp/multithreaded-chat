@@ -39,7 +39,7 @@ public class MessageTest {
             {"type":"SEND_MESSAGE","payload":{"to":"bartek","content":"hej"}}"""));
 
             assertEquals("""
-            {"type":"NEW_MESSAGE","payload":{"from":"anna","content":"hej"}}""", bartek.receive());
+            {"type":"NEW_MESSAGE","payload":{"from":"anna","content":"hej","sentAt":"2026-01-01T12:00:00Z"}}""", bartek.receive());
         }
     }
 
@@ -106,7 +106,7 @@ public class MessageTest {
             {"type":"LOGIN","payload":{"username":"bartek","password":"password"}}""");
 
             assertEquals("""
-            {"type":"OK","requestId":"5","payload":[{"from":"anna","content":"hej"}]}""", bartek.send("""
+            {"type":"OK","requestId":"5","payload":[{"from":"anna","content":"hej","sentAt":"2026-01-01T12:00:00Z"}]}""", bartek.send("""
             {"type":"GET_MESSAGES","requestId":"5","payload":{"with":"anna"}}"""));
         }
     }
