@@ -39,6 +39,9 @@ build/
 .DS_Store
 .idea/
 
+### Python ###
+__pycache__/
+
 .idea/
 
 .idea/
